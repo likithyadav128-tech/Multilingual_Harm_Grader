@@ -1,0 +1,10 @@
+test_dataset_balance (test_project.ProjectTests.test_dataset_balance) ... ok
+test_language_and_normalization (test_project.ProjectTests.test_language_and_normalization) ... ok
+test_metrics (test_project.ProjectTests.test_metrics) ... ok
+test_real_model (test_project.ProjectTests.test_real_model) ... ok
+test_review_ledger (test_project.ProjectTests.test_review_ledger) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 2.276s
+
+OK

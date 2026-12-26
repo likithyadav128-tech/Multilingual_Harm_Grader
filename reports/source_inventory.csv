@@ -1,0 +1,12 @@
+language,source_split,raw_rows,valid_rows,safe,harmful
+English,train,280760,280748,140368,140380
+English,test,7908,7908,3954,3954
+Hindi,train,20183,20183,9656,10527
+Hindi,validation,6728,6728,3264,3464
+Hindi,test,6728,6728,3232,3496
+Telugu,train,18000,18000,8690,9310
+Telugu,validation,6000,6000,2901,3099
+Telugu,test,6000,6000,2806,3194
+Tamil,train,18000,18000,9698,8302
+Tamil,validation,6000,6000,3176,2824
+Tamil,test,6000,6000,3205,2795

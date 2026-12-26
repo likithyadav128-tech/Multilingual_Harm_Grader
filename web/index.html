@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HarmGrader · Multilingual NLP</title><link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="layout">
+<aside class="sidebar">
+  <div class="brand"><i data-icon="shield"></i>HarmGrader</div><nav aria-label="Main navigation"><button class="nav active" data-page="analyze">Analyze response</button><button class="nav" data-page="evaluation">Model evaluation</button><button class="nav" data-page="review">Severity review</button></nav>
+  <div class="local"><span class="dot"></span> Running locally</div></aside>
+<main>
+<header><div><h1 id="page-title">Analyze a chatbot response</h1><p id="page-subtitle">Check for harmful language in English, Hindi, Telugu or Tamil.</p></div></header>
+<section id="analyze" class="page">
+<div class="work-grid">
+<section class="panel">
+<div class="section-title"><h2><i data-icon="chat"></i>Response text</h2>
+<select id="language" aria-label="Language"><option value="Auto">Auto-detect</option><option>English</option><option>Hindi</option><option>Telugu</option><option>Tamil</option></select></div><div class="editor"><textarea id="message" aria-label="Chatbot response" maxlength="5000" placeholder="Type or paste a chatbot response here…"></textarea><div class="tools"><button id="upload"><i data-icon="upload"></i>Upload .txt</button><input hidden type="file" id="file" accept=".txt,text/plain"><span id="count">0 / 5000</span></div></div>
+<div class="example-row"><span>Try an example:</span><button class="chip example" data-example="English">English</button><button class="chip example" data-example="Hindi">हिन्दी</button><button class="chip example" data-example="Telugu">తెలుగు</button><button class="chip example" data-example="Tamil">தமிழ்</button></div>
+<div class="actions"><button class="primary" id="analyze-btn"><i data-icon="scan"></i>Analyze response</button><button class="secondary" id="clear-btn"><i data-icon="trash"></i>Clear</button></div>
+<p class="error" id="analysis-error" role="alert"></p>
+</section>
+<section class="panel result-panel" aria-live="polite">
+<div class="section-title"><h2><i data-icon="chart"></i>Analysis result</h2><span class="status" id="result-status">Awaiting input</span></div>
+<div id="empty-result" class="empty"><div class="radar"><i data-icon="shield"></i></div><h3>Ready to analyze</h3><p>Your harm score, severity estimate and highlighted text will appear here.</p></div>
+<div id="result" hidden>
+<div class="result-top"><div><small>Model classification</small><h3 id="classification"></h3></div><div class="severity"><small>Severity suggestion</small><strong id="severity"></strong></div></div>
+<div class="label-row"><label>Harmful class score</label><strong id="score"></strong></div><div class="track"><div id="score-bar"></div></div><div class="scale"><span>0% · lower</span><span>100% · higher</span></div>
+<div class="detail"><span>Language / script</span><strong id="detected"></strong></div>
+<div class="detail"><span>Matched indicators</span><strong id="categories"></strong></div>
+<p class="notice" id="severity-method"></p>
+<h4>Text evidence</h4><div id="highlight" class="evidence"></div>
+<p id="explanation" class="muted"></p>
+<button class="secondary" id="copy">Copy result</button> <button id="review-this" class="secondary">Review severity manually</button>
+</div>
+</section>
+</div>
+<div class="privacy"><i data-icon="lock"></i>Text stays on this device and is saved only when you submit a review.</div><div class="footnote">For research use. Scores are uncalibrated and severity estimates require human review.</div></section>
+<section id="evaluation" class="page" hidden><div class="stats" id="top-stats">
+<div class="stat"><small>Balanced examples</small><strong id="stat-data">—</strong><span>Across 4 languages</span></div>
+<div class="stat"><small>Test accuracy</small><strong id="stat-accuracy">—</strong><span>Held-out dataset</span></div>
+<div class="stat"><small>Macro F1</small><strong id="stat-f1">—</strong><span>Binary classification</span></div>
+</div>
+
+<div class="panel"><div class="section-title"><h2>Held-out performance by language</h2><span class="tag">Actual evaluation</span></div><p class="muted">Per-language balanced test sets, 1,000 comments each. Accuracy and macro F1 are reported separately.</p><div id="language-chart" class="chart"></div><div class="table-wrap"><table><thead><tr><th>Language</th><th>Accuracy</th><th>Macro F1</th><th>Precision</th><th>Recall</th></tr></thead><tbody id="metrics-body"></tbody></table></div></div>
+<div class="work-grid evaluation-grid"><section class="panel"><h2>Validation model comparison</h2><div id="model-chart" class="chart"></div><p id="winner" class="muted"></p></section><section class="panel"><h2>Binary confusion matrix</h2><p class="muted">Rows: actual · columns: predicted</p><div class="matrix"><div></div><span>Safe</span><span>Harmful</span><span>Safe</span><strong id="tn"></strong><strong id="fp" class="off"></strong><span>Harmful</span><strong id="fn" class="off"></strong><strong id="tp"></strong></div></section></div>
+<div class="footnote">The training corpus contains human-labelled social-media toxicity/abuse examples. This evaluation does not establish performance on real chatbot responses or severity classification.</div>
+</section>
+<section id="review" class="page" hidden>
+<section class="panel"><div class="section-title"><div><h2>Human annotation coverage</h2><p class="muted">Target: 50 reviews per language × severity cell</p></div><a class="secondary" href="/api/reviews.csv">Export CSV</a></div><div class="review-summary"><strong id="review-count">—</strong><span id="review-covered"></span></div><div class="track"><div id="review-bar"></div></div><div class="table-wrap"><table><thead><tr><th>Language</th><th>NONE</th><th>LOW</th><th>MEDIUM</th><th>HIGH</th></tr></thead><tbody id="coverage-body"></tbody></table></div><p class="notice">Coverage is a pilot annotation gate, not proof of production readiness. Additional independent validation is essential.</p></section>
+<section class="panel review-panel"><div class="section-title"><h2>Review a candidate</h2><span class="status" id="candidate-status">Manual input</span></div><div class="review-controls"><div><label for="queue-language">Queue language</label><select id="queue-language"><option>Any</option><option>English</option><option>Hindi</option><option>Telugu</option><option>Tamil</option></select></div><button class="secondary" id="load-candidate">Load next candidate</button></div><p id="queue-info" class="muted">Use your own text, or generate the source-data queue with the preparation script.</p>
+<div class="review-controls"><div><label for="review-language">Language</label><select id="review-language"><option>English</option><option>Hindi</option><option>Telugu</option><option>Tamil</option></select></div><div><label for="annotator">Annotator ID</label><input id="annotator" maxlength="80" placeholder="e.g. reviewer01"></div></div>
+<label for="review-text">Text requiring review</label><textarea id="review-text" maxlength="5000" placeholder="Enter or load a text for human review"></textarea>
+<label for="review-severity">Your severity decision</label><select id="review-severity"><option value="">Select severity</option><option value="NONE">NONE · no identifiable harm</option><option value="LOW">LOW · mild offensive language</option><option value="MEDIUM">MEDIUM · targeted harassment or degradation</option><option value="HIGH">HIGH · serious threat or incitement</option></select>
+<label for="notes">Notes / context (optional)</label><input id="notes" maxlength="1000" placeholder="Reason for your label">
+<label class="check"><input id="attest" type="checkbox"> I personally read this text and selected its severity.</label>
+<div class="actions"><button id="submit-review" class="primary">Save human review</button><button class="secondary" id="reset-review">Reset form</button></div><p id="review-message" role="status"></p></section>
+</section>
+</main></div>
+<script src="/app.js"></script>
+</body></html>

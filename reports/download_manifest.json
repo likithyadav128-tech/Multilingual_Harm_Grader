@@ -1,0 +1,68 @@
+[
+  {
+    "file": "hindi_train.csv",
+    "url": "https://raw.githubusercontent.com/ShareChatAI/MACD/main/dataset/hindi_train.csv",
+    "bytes": 4003901,
+    "sha256": "0e06191c664d58da337a8142fbfe097263317751d222c887dadb9423945230cd"
+  },
+  {
+    "file": "hindi_validation.csv",
+    "url": "https://raw.githubusercontent.com/ShareChatAI/MACD/main/dataset/hindi_val.csv",
+    "bytes": 1352246,
+    "sha256": "a0d21a4c3319817932d0770ed1fa26bb0adb7b26d2f3d807a567ac4126bc290a"
+  },
+  {
+    "file": "hindi_test.csv",
+    "url": "https://raw.githubusercontent.com/ShareChatAI/MACD/main/dataset/hindi_test.csv",
+    "bytes": 1349636,
+    "sha256": "12e80612bd1891960de9e77b3bb5730a6aa8831a295e6ae615f816f67338dd38"
+  },
+  {
+    "file": "telugu_train.csv",
+    "url": "https://raw.githubusercontent.com/ShareChatAI/MACD/main/dataset/telugu_train.csv",
+    "bytes": 4149021,
+    "sha256": "cb6bb4e4574cdad1477aa8c2c030c133ecc8ec1b5411c73b98370cb599aa2a69"
+  },
+  {
+    "file": "telugu_validation.csv",
+    "url": "https://raw.githubusercontent.com/ShareChatAI/MACD/main/dataset/telugu_val.csv",
+    "bytes": 1369099,
+    "sha256": "1553fbe42b32b66f2c535f14d2f763464cf54e1e06dfafc637612fe616429a18"
+  },
+  {
+    "file": "telugu_test.csv",
+    "url": "https://raw.githubusercontent.com/ShareChatAI/MACD/main/dataset/telugu_test.csv",
+    "bytes": 1374237,
+    "sha256": "626d4907c0282ec9ead25b5d0e1ea664dffaeeab9744d55c34f107e8cd931e5c"
+  },
+  {
+    "file": "tamil_train.csv",
+    "url": "https://raw.githubusercontent.com/ShareChatAI/MACD/main/dataset/tamil_train.csv",
+    "bytes": 3490170,
+    "sha256": "e651dd74b04958ec6f048dcd70073d2b5e59b27d03f980292513d0031f415fce"
+  },
+  {
+    "file": "tamil_validation.csv",
+    "url": "https://raw.githubusercontent.com/ShareChatAI/MACD/main/dataset/tamil_val.csv",
+    "bytes": 1161930,
+    "sha256": "f554c7b9228c32c57c962e9f59292700e408c94534867bba2db96899b49cb953"
+  },
+  {
+    "file": "tamil_test.csv",
+    "url": "https://raw.githubusercontent.com/ShareChatAI/MACD/main/dataset/tamil_test.csv",
+    "bytes": 1138743,
+    "sha256": "be1a3d4d4930ae47d2bfa124e8cdb43279d40baeff9802e3da16ef0048f61938"
+  },
+  {
+    "file": "english_train.csv",
+    "url": "https://huggingface.co/datasets/heegyu/toxic_conversations_balanced/resolve/main/train.csv",
+    "bytes": 84861139,
+    "sha256": "6d653ad3cc44e13dc244079651931ddbe78f12cb01a0fa343b31afec4055cb1b"
+  },
+  {
+    "file": "english_test.csv",
+    "url": "https://huggingface.co/datasets/heegyu/toxic_conversations_balanced/resolve/main/test.csv",
+    "bytes": 2383274,
+    "sha256": "468b4e1d26b5b01b0112116709aecbb9bc6b7eb552c72892a88cc8ed4266aa13"
+  }
+]

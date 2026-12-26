@@ -1,0 +1,14 @@
+PASS / 200
+PASS /style.css 200
+PASS /app.js 200
+PASS /api/metrics 200
+PASS /api/progress 200
+PASS /api/candidate?language=Tamil 200
+PASS /api/reviews.csv 200
+PASS analyze English Harmful 0.99987
+PASS analyze Hindi Safe 0.15268
+PASS analyze Telugu Safe 0.44111
+PASS analyze Tamil Safe 0.01369
+No actual reviews were submitted.
+
+JavaScript syntax check passed. Browser visual test not run (Chromium binary unavailable).

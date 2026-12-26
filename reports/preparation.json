@@ -1,0 +1,9 @@
+{
+  "input_valid_rows": 382295,
+  "conflicting_rows_removed": 420,
+  "cross_language_duplicates_removed": 0,
+  "duplicate_rows_removed": 3738,
+  "final_rows": 40000,
+  "seed": 42,
+  "note": "Exact normalized and punctuation-insensitive duplicates removed; semantic near duplicates not guaranteed. Language is source-assigned; script type is not language validation."
+}
