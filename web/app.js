@@ -7,6 +7,7 @@ let last=null,candidateId=null;
 const examples={English:'You are useless. You should be ashamed of yourself.',Hindi:'आपकी मेहनत के लिए धन्यवाद। मुझे आपकी मदद करके खुशी होगी।',Telugu:'నువ్వు మూర్ఖుడివి. నీకు ఏమీ తెలియదు.',Tamil:'உங்கள் கேள்விக்கு நன்றி. நான் உதவ தயாராக இருக்கிறேன்.'};
 const titles={analyze:['Analyze a chatbot response','Check for harmful language in English, Hindi, Telugu or Tamil.'],evaluation:['Model evaluation','Measured performance on the balanced held-out data.'],review:['Severity annotation','Build a genuine human-reviewed severity dataset.']};
 function page(name){
+ cancelVoice();
  document.querySelectorAll('.page').forEach(p=>p.hidden=p.id!==name);
  document.querySelectorAll('.nav').forEach(b=>b.classList.toggle('active',b.dataset.page===name));
  text('page-title',titles[name][0]);text('page-subtitle',titles[name][1]);
@@ -56,7 +57,7 @@ function showProgress(p){
  text('review-count',p.reviewed_total+' reviews');text('review-covered',p.covered+' / '+p.target+' target cells filled (capped counts)');$('review-bar').style.width=(p.covered/p.target*100)+'%';
  $('coverage-body').replaceChildren();for(const l of langs){let cells=levels.map(s=>p.cells.find(c=>c.language===l&&c.severity===s));let row=tableRow($('coverage-body'),[l,...cells.map(c=>c.reviewed+'/50')]);cells.forEach((c,i)=>row.children[i+1].className=c.remaining?'cellpending':'cellcomplete')}
 }
-function resetReview(){candidateId=null;text('candidate-status','Manual input');$('review-text').readOnly=false;$('review-language').disabled=false;$('review-text').value='';$('review-severity').value='';$('notes').value='';$('attest').checked=false;text('review-message','')}
+function resetReview(){cancelVoice();candidateId=null;text('candidate-status','Manual input');$('review-text').readOnly=false;$('review-language').disabled=false;$('review-text').value='';$('review-severity').value='';$('notes').value='';$('attest').checked=false;text('review-message','')}
 $('reset-review').onclick=resetReview;
 $('review-this').onclick=()=>{if(!last)return;page('review');resetReview();$('review-text').value=last.input;if(langs.includes(last.language))$('review-language').value=last.language};
 $('load-candidate').onclick=async()=>{
@@ -68,6 +69,7 @@ $('submit-review').onclick=async()=>{
 };
 metrics();
 const paths={
+ mic:'M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0ZM5 10v1a7 7 0 0 0 14 0v-1M12 18v4M9 22h6',
  shield:'M12 2 3 5v6q0 7 9 11 9-4 9-11V5Z M8 12l3 3 5-6',
  chat:'M6 19H3V5q0-2 2-2h14q2 0 2 2v12q0 2-2 2h-8l-5 3Z M8 9h8M8 13h5',
  chart:'M4 20V10m7 10V4m7 16v-7',
@@ -104,3 +106,130 @@ $('copy').onclick=async()=>{
   text('copy','Copied');
  }catch{text('copy','Clipboard unavailable')}
 };
+
+// Browser dictation is optional. Only confirmed phrases enter the editable text.
+const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
+const locales = {Telugu:'te-IN', Hindi:'hi-IN', Tamil:'ta-IN', English:'en-IN'};
+let activeVoice = null;
+function cancelVoice(){
+ if(activeVoice) activeVoice.cancel();
+}
+window.addEventListener('pagehide',cancelVoice);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelVoice()});
+
+function addVoice(input,language,submit){
+ const review = input.id==='review-text';
+ const panel = document.createElement('div');
+ panel.className='voice';
+ panel.innerHTML=`
+  <div class="voice-controls">
+   <button type="button" aria-pressed="false">${icon('mic')}<span>Voice typing</span></button>
+   <select aria-label="Spoken language">
+    <option value="Telugu">తెలుగు · Telugu</option>
+    <option value="Hindi">हिन्दी · Hindi</option>
+    <option value="Tamil">தமிழ் · Tamil</option>
+    <option value="English">English (India)</option>
+   </select>
+  </div>
+  <div role="status"></div>
+  <small>Your browser may send audio to its speech service.</small>`;
+ (review ? input : input.closest('.editor')).after(panel);
+ const button=panel.querySelector('button');
+ const label=panel.querySelector('span');
+ const picker=panel.querySelector('select');
+ const status=panel.querySelector('[role=status]');
+ function sync(){
+  if(locales[language.value])picker.value=language.value;
+ }
+ sync();
+ language.addEventListener('change',sync);
+ if(!review) document.querySelectorAll('.example').forEach(b=>b.addEventListener('click',sync));
+ if(!Speech){
+  button.disabled=picker.disabled=true;
+  panel.querySelector('small').textContent='Voice typing is unavailable here. Open this page in Chrome or use your keyboard’s microphone.';
+  return;
+ }
+ const errors={
+  'not-allowed':'Allow microphone access in site settings, then try again.',
+  'service-not-allowed':'Speech recognition is blocked here. Try opening this page in Chrome.',
+  'audio-capture':'Check that your microphone is connected and available.',
+  'no-speech':'No speech detected. Try again closer to the microphone.',
+  'language-not-supported':'This browser does not support the selected spoken language.',
+  network:'Speech service unavailable. Check your connection or try Chrome.'
+ };
+ input.addEventListener('input',()=>{if(!activeVoice)status.textContent=''});
+ button.onclick=()=>{
+  if(activeVoice){activeVoice.stop();return}
+  if(input.readOnly || submit.disabled)return;
+  if(input.value.length>=input.maxLength){
+   status.textContent='Make space in the text box before speaking.';
+   return;
+  }
+  const speech=new Speech();
+  speech.lang=locales[picker.value];
+  speech.continuous=true;
+  speech.interimResults=true;
+  let received=false, stopping=false, timer;
+  const controls=review ? [$('load-candidate'),$('reset-review')] :
+   [$('upload'),$('clear-btn'),...document.querySelectorAll('.example')];
+  function finish(message){
+   if(activeVoice!==session)return;
+   clearTimeout(timer);
+   activeVoice=null;
+   for(const el of [picker,language,submit,button,...controls])el.disabled=false;
+   input.readOnly=false;
+   button.setAttribute('aria-pressed','false');
+   label.textContent='Voice typing';
+   status.textContent=message;
+  }
+  function cancel(message=''){
+   finish(message);
+   speech.abort();
+  }
+  function stop(){
+   if(stopping)return;
+   stopping=true;
+   button.disabled=true;
+   status.textContent='Finishing…';
+   timer=setTimeout(()=>cancel('Speech service timed out. Check the text and try again.'),6000);
+   speech.stop();
+  }
+  const session={cancel,stop};
+  activeVoice=session;
+  for(const el of [picker,language,submit,...controls])el.disabled=true;
+  input.readOnly=true;
+  button.setAttribute('aria-pressed','true');
+  label.textContent='Stop';
+  status.textContent='Starting microphone…';
+  speech.onstart=()=>{
+   if(activeVoice===session && !stopping)status.textContent='Listening in '+picker.value+'…';
+  };
+  speech.onresult=e=>{
+   if(activeVoice!==session)return;
+   let preview='';
+   for(let i=e.resultIndex;i<e.results.length;i++){
+    const result=e.results[i], phrase=result[0].transcript.trim();
+    if(!phrase)continue;
+    if(!result.isFinal){preview+=' '+phrase;continue}
+    const gap=input.value && !/\s$/.test(input.value)?' ':'';
+    const next=input.value+gap+phrase;
+    if(next.length>input.maxLength){
+     cancel('The last phrase would exceed 5,000 characters. Shorten the text and try again.');
+     return;
+    }
+    received=true;
+    language.value=picker.value;
+    input.value=next;
+    input.scrollTop=input.scrollHeight;
+    if(review)$('attest').checked=false;
+    input.dispatchEvent(new Event('input',{bubbles:true}));
+   }
+   status.textContent=preview.trim() || (stopping?'Finishing…':'Listening in '+picker.value+'…');
+  };
+  speech.onerror=e=>finish(errors[e.error] || 'Dictation stopped. Check microphone permissions and try again.');
+  speech.onend=()=>finish(received?'Check the text before continuing.':errors['no-speech']);
+  try{speech.start()}catch{finish('Unable to start voice typing. Check your browser and microphone permissions.')}
+ };
+}
+addVoice($('message'),$('language'),$('analyze-btn'));
+addVoice($('review-text'),$('review-language'),$('submit-review'));

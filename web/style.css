@@ -22,3 +22,12 @@ h2{margin:0;font-size:19px;letter-spacing:-.5px}h2 svg{color:var(--accent);width
 .privacy{justify-content:center;margin:24px auto 6px}.footnote{text-align:center;margin:6px auto;background:none;border:none;padding:0}.evidence{overflow-wrap:anywhere}
 @media(max-width:960px){.sidebar{flex-wrap:wrap;padding-top:16px}.sidebar nav{order:3;width:100%;justify-content:center}.sidebar .nav{padding:11px 0}.work-grid{grid-template-columns:1fr}.panel{padding:18px}}
 @media(max-width:600px){.sidebar nav{gap:0;justify-content:space-between}.sidebar .nav{font-size:12px}.nav svg{display:none}.brand{font-size:19px}.local{font-size:12px}.section-title{flex-wrap:wrap;gap:6px}h2{font-size:16px}.privacy{align-items:flex-start}.example-row span{width:100%}.chip{padding:4px 8px}.actions button{font-size:13px;padding:10px}}
+.voice{margin-top:14px}
+.voice-controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.voice button,.voice select{display:inline-flex;align-items:center;justify-content:center;gap:7px;width:auto;font-size:14px;padding:8px 12px;border-radius:9px;border:1px solid var(--line);min-height:40px}
+.voice button{background:var(--accent-bg);color:#ae3517;border-color:#ffcbb7;font-weight:600}
+.voice button:hover,.voice button[aria-pressed=true]{background:var(--accent);color:white}
+.voice :disabled{cursor:default;opacity:.7}
+.voice small,.voice [role=status]:not(:empty){display:block;margin-top:6px;color:var(--muted);font-size:12px}
+.voice [role=status]:not(:empty){color:var(--ink);font-size:15px;overflow-wrap:anywhere}
+#review-text[readonly]+.voice:has(button[aria-pressed=false]){display:none}
