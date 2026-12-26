@@ -14,9 +14,39 @@ function page(name){
  if(name==='review') loadProgress();
 }
 document.querySelectorAll('.nav').forEach(b=>b.onclick=()=>page(b.dataset.page));
+const staticPreview=location.protocol==='file:' || location.pathname.endsWith('/index.html');
+if(staticPreview){
+ $('preview-warning').hidden=false;
+ document.querySelector('.local').textContent='Browser mode';
+}
 async function api(path,body){
- const response=await fetch(path,body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
- const data=await response.json();if(!response.ok)throw Error(data.error||'Request failed.');return data;
+ if(staticPreview)throw Error('Start run_windows.bat for metrics and review storage.',{cause:'server'});
+ const options=body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)};
+ if(path==='/api/analyze')options.signal=AbortSignal.timeout(6000);
+ let response,data;
+ try{
+  response=await fetch(path,options);
+  data=await response.json();
+  if(!data || typeof data!=='object' || Array.isArray(data))throw Error();
+ }catch{
+  if(path==='/api/review')throw Error('Could not confirm submission. Check saved reviews before submitting again.');
+  throw Error('Cannot reach the local server.',{cause:'server'});
+ }
+ if(!response.ok)throw Error(data.error||'Request failed (HTTP '+response.status+').');
+ return data;
+}
+async function analyzeInput(input,language){
+ if(!input.trim()||input.length>5000)throw Error('Enter 1–5,000 characters.');
+ if(!staticPreview && $('preview-warning').hidden){
+  try{
+   const result=await api('/api/analyze',{text:input,language});
+   if(typeof result.classification==='string' && Number.isFinite(result.harm_score) &&
+      Array.isArray(result.categories) && Array.isArray(result.segments))return result;
+  }catch(error){
+   if(!globalThis.harmModel)throw error;
+  }
+ }
+ return browserAnalysis(input,language);
 }
 let revision=0;
 $('language').onchange=count;
@@ -26,9 +56,10 @@ document.querySelectorAll('.example').forEach(b=>b.onclick=()=>{$('language').va
 $('clear-btn').onclick=()=>{$('message').value='';count();$('result').hidden=true;$('empty-result').hidden=false;text('result-status','Awaiting input');text('analysis-error','');last=null};
 $('analyze-btn').onclick=async()=>{
  text('analysis-error','');$('analyze-btn').disabled=true;
+ const request=revision;
  try{
-   const request=revision;text('result-status','Analyzing…');const current=$('message').value;
-   const r=await api('/api/analyze',{text:current,language:$('language').value});
+   text('result-status','Analyzing…');const current=$('message').value;
+   const r=await analyzeInput(current,$('language').value);
    if(request!==revision)return;
    last={...r,input:current};$('result').hidden=false;$('empty-result').hidden=true;
    text('classification',r.classification);$('classification').className=r.classification.toLowerCase();
@@ -38,7 +69,19 @@ $('analyze-btn').onclick=async()=>{
    text('severity-method',r.severity_method);text('explanation',r.explanation+' '+r.score_note);
    text('result-status',r.needs_review?'Review suggested':'Prediction complete');$('highlight').replaceChildren();
    for(const s of r.segments){let node=s.highlight?document.createElement('mark'):document.createTextNode(s.text);if(s.highlight){node.textContent=s.text;node.title=s.category;}$('highlight').append(node);}
- }catch(e){text('result-status','Unable to analyze');text('analysis-error',e.message)}finally{$('analyze-btn').disabled=false}
+ }catch(e){
+   if(request!==revision)return;
+   text('result-status','Unable to analyze');
+   text('analysis-error',e.message);
+   if(e.cause==='server'){
+    const link=document.createElement('a');
+    link.href='http://127.0.0.1:8010/';
+    link.target='_blank';
+    link.rel='noopener noreferrer';
+    link.textContent='Open HarmGrader';
+    $('analysis-error').append(' ',link);
+   }
+ }finally{$('analyze-btn').disabled=false}
 };
 function bar(host,name,value){let row=document.createElement('div');row.className='bar-row';let label=document.createElement('span');label.textContent=name;let track=document.createElement('div');track.className='track';let fill=document.createElement('div');fill.style.width=(value*100)+'%';track.append(fill);let v=document.createElement('span');v.textContent=percent(value);row.append(label,track,v);host.append(row)}
 function tableRow(host,values){let tr=document.createElement('tr');values.forEach(v=>{let td=document.createElement('td');td.textContent=v;tr.append(td)});host.append(tr);return tr}
@@ -48,7 +91,13 @@ async function metrics(){
  for(const r of m.validation_models)bar($('model-chart'),r.model,r.macro_f1);
  text('winner','Selected on validation macro F1: '+m.model+'.');
  for(const k of ['tn','fp','fn','tp'])text(k,m.test_overall[k]);
- }catch(e){text('stat-data','Unavailable');text('winner',e.message)}
+ }catch(e){
+  text('stat-data','Unavailable');text('winner',e.message);
+  if(e.cause==='server'){
+   $('preview-warning').hidden=false;
+   document.querySelector('.local').textContent='Browser mode';
+  }
+ }
 }
 async function loadProgress(){
  try{const p=await api('/api/progress');showProgress(p)}catch(e){text('review-message',e.message)}
@@ -144,6 +193,10 @@ function addVoice(input,language,submit){
  sync();
  language.addEventListener('change',sync);
  if(!review) document.querySelectorAll('.example').forEach(b=>b.addEventListener('click',sync));
+ picker.addEventListener('change',()=>{
+  language.value=picker.value;
+  language.dispatchEvent(new Event('change'));
+ });
  if(!Speech){
   button.disabled=picker.disabled=true;
   panel.querySelector('small').textContent='Voice typing is unavailable here. Open this page in Chrome or use your keyboard’s microphone.';
@@ -233,3 +286,63 @@ function addVoice(input,language,submit){
 }
 addVoice($('message'),$('language'),$('analyze-btn'));
 addVoice($('review-text'),$('review-language'),$('submit-review'));
+// Match the training pipeline's character TF-IDF and binary logistic regression.
+let termIndex;
+function browserAnalysis(input,language){
+ const model=globalThis.harmModel;
+ if(!model)throw Error('Model missing. Keep model.js beside index.html or launch run_windows.bat.',{cause:'server'});
+ const clean=input.normalize('NFC').replace(/https?:\/\/\S+|www\.\S+/gi,' URL ')
+  .replace(/(?<![\p{L}\p{N}_])@[\p{L}\p{N}_.]+/gu,' USER ').replace(/\s+/g,' ').trim();
+ if(!clean || input.length>5000)throw Error('Enter 1–5,000 characters.');
+ termIndex??=new Map(model.terms.map((term,i)=>[term,i]));
+ const chars=Array.from(clean.toLowerCase()), counts=new Map();
+ for(let size=model.sizes[0];size<=model.sizes[1];size++){
+  for(let j=0;j+size<=chars.length;j++){
+   const id=termIndex.get(chars.slice(j,j+size).join(''));
+   if(id!==undefined)counts.set(id,(counts.get(id)||0)+1);
+  }
+ }
+ let dot=0,norm=0;
+ for(const [id,count] of counts){
+  const value=(1+Math.log(count))*model.idf[id];
+  norm+=value*value;
+  dot+=value*model.weights[id];
+ }
+ const score=1/(1+Math.exp(-(model.bias+(norm?dot/Math.sqrt(norm):0))));
+ const classification=score>=0.5?'Harmful':'Safe';
+ const scripts=[['Hindi',/[\u0900-\u097f]/g],['Telugu',/[\u0c00-\u0c7f]/g],['Tamil',/[\u0b80-\u0bff]/g]]
+  .map(([name,re])=>[name,(input.match(re)||[]).length]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]);
+ const latin=/\p{Script=Latin}/u.test(input);
+ const script=scripts.length?(latin||scripts.length>1?'Mixed script':'Native script'):(latin?'Latin script':'Other');
+ if(language==='Auto')language=scripts[0]?.[0]||'Unknown / Latin script';
+ const hits=[],segments=[],rank={LOW:1,MEDIUM:2,HIGH:3};
+ let strongest;
+ for(const [level,groups] of Object.entries(model.cues)){
+  for(const [category,phrases] of Object.entries(groups)){
+   for(const phrase of phrases){
+    const escaped=phrase.replace(/[.*+?^\x24{}()|[\]\\]/g,'\\$&');
+    const pattern=new RegExp('(?<![\\p{L}\\p{N}_])'+escaped+'(?![\\p{L}\\p{N}_])','giu');
+    for(const match of input.matchAll(pattern)){
+     hits.push({start:match.index,category,level,text:match[0]});
+     if(!strongest||rank[level]>rank[strongest])strongest=level;
+    }
+   }
+  }
+ }
+ hits.sort((a,b)=>a.start-b.start||rank[b.level]-rank[a.level]);
+ let cursor=0;
+ for(const hit of hits){
+  if(hit.start<cursor)continue;
+  if(hit.start>cursor)segments.push({text:input.slice(cursor,hit.start)});
+  segments.push({highlight:true,category:hit.category,text:hit.text});
+  cursor=hit.start+hit.text.length;
+ }
+ if(cursor<input.length)segments.push({text:input.slice(cursor)});
+ return {classification,language,script,segments,harm_score:Number(score.toFixed(5)),
+  categories:[...new Set(hits.map(h=>h.category))].sort(),
+  severity:strongest||(score<.5?'NONE':'UNREVIEWED'),
+  severity_method:strongest?'Provisional phrase match. Check the context.':'No severity phrase matched.',
+  needs_review:!!hits.length||score>=.35,
+  explanation:'The bundled classifier ran in this browser.',
+  score_note:'The score is uncalibrated and does not measure severity.'};
+}

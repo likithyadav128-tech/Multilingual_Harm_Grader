@@ -21,7 +21,7 @@ class Handler(BaseHTTPRequestHandler):
             if u.path=='/api/progress': return self.respond(200,reviews.progress())
             if u.path=='/api/candidate': return self.respond(200,{'candidate':reviews.next_candidate(parse_qs(u.query).get('language',['Any'])[0])})
             if u.path=='/api/reviews.csv': return self.respond(200,reviews.export_csv(),'text/csv; charset=utf-8',{'Content-Disposition':'attachment; filename="human_reviews.csv"'})
-            file={'/':'index.html','/style.css':'style.css','/app.js':'app.js'}.get(u.path)
+            file={'/':'index.html','/style.css':'style.css','/app.js':'app.js','/model.js':'model.js'}.get(u.path)
             if file: return self.respond(200,(ROOT/'web'/file).read_bytes(),mimetypes.guess_type(file)[0]+'; charset=utf-8')
             self.respond(404,{'error':'Not found'})
         except (ValueError,FileNotFoundError) as e: self.respond(400,{'error':str(e)})

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>HarmGrader · Multilingual NLP</title><link rel="stylesheet" href="/style.css">
+<title>HarmGrader · Multilingual NLP</title><link rel="stylesheet" href="./style.css">
 </head>
 <body>
 <div class="layout">
@@ -10,6 +10,7 @@
   <div class="brand"><i data-icon="shield"></i>HarmGrader</div><nav aria-label="Main navigation"><button class="nav active" data-page="analyze">Analyze response</button><button class="nav" data-page="evaluation">Model evaluation</button><button class="nav" data-page="review">Severity review</button></nav>
   <div class="local"><span class="dot"></span> Running locally</div></aside>
 <main>
+<div id="preview-warning" class="notice" hidden>Analysis runs in your browser. For metrics and review storage, start <strong>run_windows.bat</strong> and <a href="http://127.0.0.1:8010/">open HarmGrader</a>.</div>
 <header><div><h1 id="page-title">Analyze a chatbot response</h1><p id="page-subtitle">Check for harmful language in English, Hindi, Telugu or Tamil.</p></div></header>
 <section id="analyze" class="page">
 <div class="work-grid">
@@ -57,5 +58,5 @@
 <div class="actions"><button id="submit-review" class="primary">Save human review</button><button class="secondary" id="reset-review">Reset form</button></div><p id="review-message" role="status"></p></section>
 </section>
 </main></div>
-<script src="/app.js"></script>
+<script src="./model.js"></script><script src="./app.js?v=3"></script>
 </body></html>
