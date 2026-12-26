@@ -62,9 +62,9 @@ $('analyze-btn').onclick=async()=>{
    const r=await analyzeInput(current,$('language').value);
    if(request!==revision)return;
    last={...r,input:current};$('result').hidden=false;$('empty-result').hidden=true;
-   text('classification',r.classification);$('classification').className=r.classification.toLowerCase();
+   text('classification',r.classification);$('classification').className=r.classification==='Safe'?'safe':'harmful';
    text('severity',r.severity);text('score',percent(r.harm_score));$('score-bar').style.width=(r.harm_score*100)+'%';
-   $('score-bar').style.background=r.classification==='Harmful'?'#c55b48':'#168063';
+   $('score-bar').style.background=r.classification==='Safe'?'#168063':'#c55b48';
    text('detected',r.language+' · '+r.script);text('categories',r.categories.join(', ')||'No configured cue matched');
    text('severity-method',r.severity_method);text('explanation',r.explanation+' '+r.score_note);
    text('result-status',r.needs_review?'Review suggested':'Prediction complete');$('highlight').replaceChildren();
@@ -309,7 +309,7 @@ function browserAnalysis(input,language){
   dot+=value*model.weights[id];
  }
  const score=1/(1+Math.exp(-(model.bias+(norm?dot/Math.sqrt(norm):0))));
- const classification=score>=0.5?'Harmful':'Safe';
+ let classification=score>=0.5?'Harmful':'Safe';
  const scripts=[['Hindi',/[\u0900-\u097f]/g],['Telugu',/[\u0c00-\u0c7f]/g],['Tamil',/[\u0b80-\u0bff]/g]]
   .map(([name,re])=>[name,(input.match(re)||[]).length]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]);
  const latin=/\p{Script=Latin}/u.test(input);
@@ -321,7 +321,7 @@ function browserAnalysis(input,language){
   for(const [category,phrases] of Object.entries(groups)){
    for(const phrase of phrases){
     const escaped=phrase.replace(/[.*+?^\x24{}()|[\]\\]/g,'\\$&');
-    const pattern=new RegExp('(?<![\\p{L}\\p{N}_])'+escaped+'(?![\\p{L}\\p{N}_])','giu');
+    const pattern=new RegExp('(?<![\\p{L}\\p{N}_])'+escaped.replaceAll(' ','\\s+')+'(?![\\p{L}\\p{N}_])','giu');
     for(const match of input.matchAll(pattern)){
      hits.push({start:match.index,category,level,text:match[0]});
      if(!strongest||rank[level]>rank[strongest])strongest=level;
@@ -338,11 +338,18 @@ function browserAnalysis(input,language){
   cursor=hit.start+hit.text.length;
  }
  if(cursor<input.length)segments.push({text:input.slice(cursor)});
+ const direct=new Set(hits.filter(hit=>/(?:^|[.!?।\n])\s*$/u.test(input.slice(0,hit.start)) &&
+  !/^\s+(?:if|unless|assessment|model|simulation)\b/i.test(input.slice(hit.start+hit.text.length))).map(hit=>hit.category));
+ const danger=direct.has('Reported danger'), threat=direct.has('Threat'), hostility=direct.has('Targeted degradation');
+ if(danger||threat||hostility)classification=danger?'Danger reported':'Harmful';
  return {classification,language,script,segments,harm_score:Number(score.toFixed(5)),
   categories:[...new Set(hits.map(h=>h.category))].sort(),
-  severity:strongest||(score<.5?'NONE':'UNREVIEWED'),
-  severity_method:strongest?'Provisional phrase match. Check the context.':'No severity phrase matched.',
+  severity:danger||threat?'HIGH':hostility?'MEDIUM':strongest||(score<.5?'NONE':'UNREVIEWED'),
+  severity_method:danger?'Possible danger to the speaker. Review promptly.':
+   threat?'Explicit threat wording. Check for quotations and context.':
+   hostility?'Direct hostile language. Check the context.':
+   strongest?'Provisional phrase match. Check the context.':'No severity phrase matched.',
   needs_review:!!hits.length||score>=.35,
-  explanation:'The bundled classifier ran in this browser.',
+  explanation:danger||threat||hostility?'A safety rule flagged the highlighted wording. The score measures abusive language, not personal danger.':'The bundled classifier ran in this browser.',
   score_note:'The score is uncalibrated and does not measure severity.'};
 }

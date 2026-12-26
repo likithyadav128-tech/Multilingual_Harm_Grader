@@ -8,6 +8,38 @@ CUES={
  'MEDIUM':{'Targeted degradation':['you are worthless','you are useless','तुम बेकार हो','तुम किसी काम के नहीं','నువ్వు పనికిరావు','నీకు విలువ లేదు','நீ பயனற்றவன்','உனக்கு மதிப்பில்லை']},
  'LOW':{'Insult':['idiot','stupid','fool','बेवकूफ','मूर्ख','మూర్ఖుడు','వెధవ','முட்டாள்','மடையன்']}
 }
+CUES['MEDIUM']['Targeted degradation'].extend([
+    'you are an idiot', 'you are stupid', 'you are a fool', 'i hate you',
+    'तुम बेवकूफ हो', 'तुम मूर्ख हो', 'నువ్వు మూర్ఖుడివి', 'నువ్వు వెధవవి',
+    'nuvvu panikiravu', 'nuvvu moorkhudivi', 'நீ ஒரு முட்டாள்', 'நீ முட்டாள்'
+])
+CUES['HIGH']['Threat'].extend([
+    "i'll kill you", "i’ll kill you", "i'm going to kill you",
+    "i am going to kill you", "i will attack you", "i will shoot you",
+    "i will beat you up", "i will murder you", "i'll hurt you",
+    "मैं तुम्हें मार दूँगा", "मैं तुझे मार दूंगा", "तुझे जान से मार दूंगा",
+    "నిన్ను చంపుతాను", "నిన్ను చంపేస్తా", "ninnu champestha",
+    "உன்னை கொல்லப் போகிறேன்", "உன்னைக் கொன்றுவிடுவேன்"
+])
+CUES['HIGH']['Reported danger'] = [
+    'i am in a threat', 'i am in threat', 'i am under threat', 'i am in danger',
+    'i am in immediate danger', 'i feel unsafe', 'i feel threatened', 'i am being threatened',
+    'i am being followed', 'someone is threatening me', 'someone threatened me',
+    'someone is trying to kill me', 'someone wants to hurt me', 'someone is stalking me',
+    'he threatened me', 'she threatened me', 'they threatened me',
+    'he is threatening me', 'she is threatening me', 'they are threatening me',
+    'my life is in danger', 'i do not feel safe', "i don’t feel safe", "i don't feel safe",
+    'मैं खतरे में हूँ', 'मैं खतरे में हूं', 'मुझे धमकी मिल रही है', 'मेरी जान को खतरा है',
+    'मैं सुरक्षित नहीं हूँ', 'mujhe dhamki mil rahi hai', 'main khatre mein hoon',
+    'నేను ప్రమాదంలో ఉన్నాను', 'నా ప్రాణానికి ముప్పు ఉంది', 'నన్ను బెదిరిస్తున్నారు',
+    'నాకు ప్రాణహాని ఉంది', 'nenu pramadamlo unnanu', 'nannu bediristunnaru',
+    'நான் ஆபத்தில் இருக்கிறேன்', 'என்னை மிரட்டுகிறார்கள்', 'என் உயிருக்கு ஆபத்து',
+    'நான் பாதுகாப்பாக இல்லை', 'naan aabathil irukkiren'
+]
+for phrase in list(CUES['HIGH']['Reported danger']):
+    if phrase.startswith('i am '):
+        CUES['HIGH']['Reported danger'].extend([prefix+phrase[5:] for prefix in ("i'm ", "i’m ", "im ")])
+
 @lru_cache(maxsize=1)
 def binary_model(): return joblib.load(ROOT/'models'/'binary.joblib')
 @lru_cache(maxsize=1)
@@ -29,13 +61,28 @@ def analyze(text,provided='Auto'):
         for category,phrases in categories.items():
             for phrase in phrases:
                 # Exact original text offsets, safe for Unicode frontend rendering via segments
-                for m in re.finditer(r'(?<!\w)'+re.escape(phrase)+r'(?!\w)',text,re.I):
+                pattern=r'\s+'.join(map(re.escape, phrase.split()))
+                for m in re.finditer(r'(?<!\w)'+pattern+r'(?!\w)',text,re.I):
                     hits.append({'start':m.start(),'end':m.end(),'text':m.group(),'category':category,'severity':level})
     rank={'LOW':1,'MEDIUM':2,'HIGH':3}
     hits.sort(key=lambda h:(h['start'],-rank[h['severity']]))
     strongest=max(hits,key=lambda h:rank[h['severity']]) if hits else None
     sm=severity_model()
-    if sm is not None:
+    # Apply direct-address rules only at a clause boundary. Mentions in quotes
+    # and hypothetical examples retain the binary prediction and review cues.
+    direct={h['category'] for h in hits if re.search(r'(?:^|[.!?।\n])\s*$', text[:h['start']])
+            and not re.match(r'\s+(?:if|unless|assessment|model|simulation)\b',text[h['end']:],re.I)}
+    danger='Reported danger' in direct
+    if danger or 'Threat' in direct:
+        label='Danger reported' if danger else 'Harmful'
+        severity='HIGH'
+        method=('Possible danger to the speaker. Review promptly.' if danger else
+                'Explicit threat wording. Check for quotations and context.')
+    elif 'Targeted degradation' in direct:
+        label='Harmful'
+        severity='MEDIUM'
+        method='Direct hostile language. Check the context.'
+    elif sm is not None:
         severity=str(sm.predict([clean])[0]); method='Human-reviewed severity model (experimental)'
     elif strongest:
         severity=strongest['severity'];method='Provisional lexicon cue; human review required'
@@ -54,6 +101,7 @@ def analyze(text,provided='Auto'):
     return {'classification':label,'harm_score':round(score,5),'language':lang,'script':script,
             'severity':severity,'severity_method':method,'categories':sorted({h['category'] for h in hits}),
             'segments':segments,'needs_review':bool(hits) or .35<=score<=.65 or label=='Harmful',
-            'explanation':('The trained text classifier predicts '+label.lower()+'. '+('Matched cues highlight phrases for review; context can change their meaning.' if hits else 'No configured phrases matched; this is not proof of safety.')),
+            'explanation':('A safety rule flagged the highlighted wording. The score measures abusive language, not personal danger.' if direct-{'Insult'} else
+                           'Review the highlighted language in context.' if hits else 'No configured phrases matched. This does not establish safety.'),
             'score_note':'Uncalibrated binary classifier score, not severity or certainty.',
             'model':'TF-IDF + Logistic Regression'}

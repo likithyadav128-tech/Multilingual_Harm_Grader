@@ -31,23 +31,17 @@ User response → Unicode normalization → trained character n-gram TF-IDF → 
 
 ## Measured results
 
-| Validation candidate | Macro F1 |
-|---|---:|
-| Word TF-IDF | 80.05% |
-| Character TF-IDF | 83.70% |
-| Combined word and character | 83.60% |
-
-Selected: character TF-IDF (2–5 character n-grams; max 90,000 features, C=4). Training and validation comparison ran on CPU in about 52 seconds in the build environment. Actual runtime varies by machine.
+The original character model scored 83.93% test accuracy. A second comparison used ten character models, varying n-gram length, feature weights and regularization. The winner on validation macro F1 (84.56%) uses 2–5 character n-grams, up to 90,000 features and C=4. Each normalized feature is multiplied by 1 + abs(log((harmful document count + 3)/(safe document count + 3))) during training. Only training rows determine those counts. The fitted coefficients include the scaling at inference.
 
 | Held-out test language | Accuracy | Macro F1 |
 |---|---:|---:|
-| English | 79.30% | 79.29% |
-| Hindi | 82.30% | 82.30% |
-| Telugu | 88.50% | 88.50% |
-| Tamil | 85.60% | 85.60% |
-| Overall | 83.93% | 83.92% |
+| English | 80.90% | 80.87% |
+| Hindi | 82.80% | 82.80% |
+| Telugu | 88.90% | 88.90% |
+| Tamil | 86.30% | 86.30% |
+| Overall | 84.73% | 84.72% |
 
-Confusion matrix (actual rows: safe, harmful; predicted columns: safe, harmful): [[1704, 296], [347, 1653]]. Harmful-class recall = 82.65%; precision = 84.81%. The metrics are observed on the sampled source-domain test data, not a deployment guarantee.
+The classifier correctly identified 1,736 safe comments and 1,653 harmful comments. It flagged 264 safe comments and missed 347 harmful comments. Harmful recall was 82.65% and precision was 86.23%. The same test split was used in the original report. This benchmark does not measure recognition of personal danger or accuracy on chatbot conversations. Rule-based flags for direct hostility, threats and reported danger are checked separately in tests/test_context.py.
 
 ## Team contribution plan
 

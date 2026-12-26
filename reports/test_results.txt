@@ -1,3 +1,7 @@
+test_danger_reports (test_context.SafetyContext.test_danger_reports) ... ok
+test_direct_hostility_and_greetings (test_context.SafetyContext.test_direct_hostility_and_greetings) ... ok
+test_direct_threats (test_context.SafetyContext.test_direct_threats) ... ok
+test_no_false_threat_match (test_context.SafetyContext.test_no_false_threat_match) ... ok
 test_dataset_balance (test_project.ProjectTests.test_dataset_balance) ... ok
 test_language_and_normalization (test_project.ProjectTests.test_language_and_normalization) ... ok
 test_metrics (test_project.ProjectTests.test_metrics) ... ok
@@ -5,6 +9,6 @@ test_real_model (test_project.ProjectTests.test_real_model) ... ok
 test_review_ledger (test_project.ProjectTests.test_review_ledger) ... ok
 
 ----------------------------------------------------------------------
-Ran 5 tests in 2.276s
+Ran 9 tests in 4.008s
 
 OK

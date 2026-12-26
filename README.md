@@ -31,7 +31,11 @@ If Python is installed without the `py` launcher, use `python -m venv .venv`. If
 
 40,000 unique normalized examples: 10,000 per language (5,000 non-toxic/non-abusive, 5,000 toxic/abusive). Source labels are preserved. Training 32,000, validation 4,000, test 4,000; 50/50 within every language and split. Exact normalized and punctuation-insensitive duplicates were removed, but semantic near-duplicates may remain. Latin-script examples may be code-mixed; source language is not independently verified. The annotation queue contains 1,600 training-pool candidates, **0 human-reviewed severity examples**.
 
-The character n-gram TF-IDF + Logistic Regression pipeline won on validation macro F1 after comparing word, character, and combined features. Test accuracy 83.925%, macro F1 83.922%. Test precision (harmful class) 84.813%, recall 82.650%. Source data consists of social comments, so this is a proxy task rather than independent chatbot-response validation.
+The selected classifier uses character TF-IDF and logistic regression. Training weights favor features that occur more often in one class. Validation macro F1 selected the best of ten configurations. On 4,000 held-out social comments the classifier achieved 84.725% accuracy, 84.718% macro F1, 86.228% harmful precision and 82.650% harmful recall. These metrics cover the binary classifier only.
+
+The assessment also flags selected direct threats and hostile statements. A first-person danger report can produce **Danger reported** and a HIGH review priority even with a low abuse score. These phrase rules are provisional. They can miss paraphrases and misread quotations, negation and context. The score cannot establish personal safety.
+
+See `reports/classification_audit.csv` for results on every split. Only the test split measures held-out performance. Run `python -m src.tune` to regenerate both Python and browser models. Restart the server and refresh the page afterward.
 
 See `reports/metrics.json`, `reports/language_metrics.csv`, `reports/baseline_comparison.csv`, `reports/balanced_distribution.csv` and `docs/PROJECT_REPORT.md`.
 
@@ -42,7 +46,7 @@ Run these commands in the activated Python environment, or prefix each with `.ve
 ```sh
 python -m src.download
 python -m src.prepare
-python -m src.train
+python -m src.tune
 python -m unittest discover -s tests -v
 ```
 
